@@ -6,13 +6,14 @@ Decisions are in `docs/DECISIONS.md`. Follow them and don't reopen them.
 ## Stack
 - TypeScript everywhere. One Node service serves the page and the API.
 - Page: Vite + React, plain CSS. No state library, no UI kit.
-- Server: Express or Hono. Use `@libsql/client` with `DATABASE_URL`, which is `file:quotes.db` locally and Turso in production.
+- Server: Hono. Use `@libsql/client` with `DATABASE_URL`, which is `file:quotes.db` locally and Turso in production.
 - Tests: Vitest.
 
 ## Commands
 - `npm install`, `npm run dev`, `npm test`, `npm run build && npm start`
 
 ## Hard rules
+- Products and prices live only in `shared/products.ts`. The page and the server both import it.
 - Money is integer centavos everywhere. No floats for money. Format only for display.
 - All pricing lives in `shared/pricing.ts`, as pure functions. The page and the server both import it.
 - The server recalculates the total on save. It accepts only `{id, customerName?, lines: [{productId, quantity}]}`.
