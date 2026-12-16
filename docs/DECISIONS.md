@@ -60,3 +60,25 @@ Short record of the main choices and why. Brief: "Keep it simple: we care more a
 - **Rejected:** GitHub Pages + Render API (two origins, CORS, breaks decision 4, and data still lost) and Cloudflare Workers + D1 (a different runtime, which means more rework).
 - **Fallback:** If time runs short, use Render with local SQLite and state in the README that demo data resets on restart.
 - **Note:** Render free sleeps after 15 min idle, so the first load can take about 1 min.
+
+## 12. Product list
+- **Decision:** Five sample office products, seeded into a `products` table on startup. Existing rows are never overwritten.
+- **Why:** The brief doesn't name any products. Five is enough to show the table and the discount.
+- **Rejected:** A product admin screen (not in the brief).
+
+## 13. Maximum quantity
+- **Decision:** Whole numbers from 1 to 100,000 per line.
+- **Why:** It catches typos, and totals stay far below the largest integer JavaScript can hold exactly.
+
+## 14. What the saved list shows
+- **Decision:** Newest first, with date, customer, number of products and total. Opening a quote shows its lines.
+- **Why:** That is enough to find a quote and see what was offered.
+- **Rejected:** Search and paging. Next step once there are many quotes.
+
+## 15. Optional customer name
+- **Decision:** One optional text field, up to 100 characters.
+- **Why:** Without it, saved quotes are hard to tell apart. Optional, because the brief doesn't ask for it.
+
+## 16. No login, on purpose
+- **Decision:** Anyone who can open the page can save quotes and see all of them.
+- **Why:** The brief doesn't ask for accounts. Login is needed before real customer data goes in.
