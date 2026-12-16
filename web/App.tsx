@@ -1,35 +1,31 @@
 import { useEffect, useState } from 'react';
-import type { Product, SavedQuote } from '../shared/quote.ts';
-import { getProducts, getQuotes } from './api.ts';
+import type { SavedQuote } from '../shared/quote.ts';
+import { getQuotes } from './api.ts';
 import { QuoteForm } from './QuoteForm.tsx';
 import { SavedQuotes } from './SavedQuotes.tsx';
 
 export function App() {
-  const [products, setProducts] = useState<Product[]>();
-  const [quotes, setQuotes] = useState<SavedQuote[]>([]);
+  const [quotes, setQuotes] = useState<SavedQuote[]>();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    Promise.all([getProducts(), getQuotes()])
-      .then(([loadedProducts, loadedQuotes]) => {
-        setProducts(loadedProducts);
-        setQuotes(loadedQuotes);
-      })
+    getQuotes()
+      .then(setQuotes)
       .catch(() => setFailed(true));
   }, []);
 
   function addSaved(quote: SavedQuote) {
-    setQuotes((current) => [quote, ...current.filter(({ id }) => id !== quote.id)]);
+    setQuotes((current = []) => [quote, ...current.filter(({ id }) => id !== quote.id)]);
   }
 
   return (
     <main>
       <h1>Quote calculator</h1>
       {failed && <p role="alert">Could not load the page data. Please refresh.</p>}
-      {!failed && !products && <p>Loading…</p>}
-      {products && (
+      {!failed && !quotes && <p>Loading…</p>}
+      {quotes && (
         <>
-          <QuoteForm products={products} onSaved={addSaved} />
+          <QuoteForm onSaved={addSaved} />
           <SavedQuotes quotes={quotes} />
         </>
       )}

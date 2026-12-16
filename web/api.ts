@@ -1,4 +1,4 @@
-import type { Product, QuoteRequest, SavedQuote } from '../shared/quote.ts';
+import type { QuoteRequest, SavedQuote } from '../shared/quote.ts';
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, options);
@@ -8,8 +8,6 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   }
   return response.json();
 }
-
-export const getProducts = () => request<Product[]>('/api/products');
 
 export const getQuotes = () => request<SavedQuote[]>('/api/quotes');
 

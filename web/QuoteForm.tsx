@@ -1,25 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { priceLine, priceQuote } from '../shared/pricing.ts';
-import {
-  MAX_CUSTOMER_NAME_LENGTH,
-  MAX_QUANTITY,
-  type Product,
-  type SavedQuote,
-} from '../shared/quote.ts';
+import { PRODUCTS } from '../shared/products.ts';
+import { MAX_CUSTOMER_NAME_LENGTH, MAX_QUANTITY, type SavedQuote } from '../shared/quote.ts';
 import { postQuote } from './api.ts';
 import { loadDraft, newDraft, parseQuantity, storeDraft, type Draft } from './draft.ts';
 import { formatMoney } from './format.ts';
 
-type Props = { products: Product[]; onSaved: (quote: SavedQuote) => void };
+type Props = { onSaved: (quote: SavedQuote) => void };
 
-export function QuoteForm({ products, onSaved }: Props) {
+export function QuoteForm({ onSaved }: Props) {
   const [draft, setDraft] = useState(loadDraft);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
   useEffect(() => storeDraft(draft), [draft]);
 
-  const rows = products.map((product) => ({
+  const rows = PRODUCTS.map((product) => ({
     product,
     text: draft.quantities[product.id] ?? '',
     quantity: parseQuantity(draft.quantities[product.id]),
