@@ -64,61 +64,62 @@ export function QuoteForm({ onSaved }: Props) {
             onChange={(event) => edit({ customerName: event.target.value })}
           />
         </label>
-        <table>
-          <thead>
-            <tr>
-              <th>Product</th>
-              <th className="number">Unit price</th>
-              <th className="number">Quantity</th>
-              <th className="number">Discount</th>
-              <th className="number">Line total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ product, text, quantity }) => {
-              const price = priceLine({ unitPrice: product.unitPrice, quantity: quantity ?? 0 });
-              return (
-                <tr key={product.id}>
-                  <td>{product.name}</td>
-                  <td className="number">{formatMoney(product.unitPrice)}</td>
-                  <td className="number">
-                    <input
-                      className="quantity"
-                      inputMode="numeric"
-                      placeholder="0"
-                      aria-label={`${product.name} quantity`}
-                      aria-invalid={quantity === null}
-                      value={text}
-                      onChange={(event) =>
-                        edit({
-                          quantities: { ...draft.quantities, [product.id]: event.target.value },
-                        })
-                      }
-                    />
-                  </td>
-                  <td className="number">
-                    {price.discount > 0 ? `−${formatMoney(price.discount)}` : '–'}
-                  </td>
-                  <td className="number">{formatMoney(price.total)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th colSpan={4}>Total</th>
-              <td className="number">{hasInvalid ? '–' : formatMoney(priceQuote(lines).total)}</td>
-            </tr>
-          </tfoot>
-        </table>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th className="number">Unit price</th>
+                <th className="number">Quantity</th>
+                <th className="number">Discount</th>
+                <th className="number">Line total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ product, text, quantity }) => {
+                const price = priceLine({ unitPrice: product.unitPrice, quantity: quantity ?? 0 });
+                return (
+                  <tr key={product.id}>
+                    <td>{product.name}</td>
+                    <td className="number">{formatMoney(product.unitPrice)}</td>
+                    <td className="number">
+                      <input
+                        className="quantity"
+                        inputMode="numeric"
+                        placeholder="0"
+                        aria-label={`${product.name} quantity`}
+                        aria-invalid={quantity === null}
+                        value={text}
+                        onChange={(event) =>
+                          edit({
+                            quantities: { ...draft.quantities, [product.id]: event.target.value },
+                          })
+                        }
+                      />
+                    </td>
+                    <td className="number">
+                      {price.discount > 0 ? `−${formatMoney(price.discount)}` : '–'}
+                    </td>
+                    <td className="number">{formatMoney(price.total)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
         {hasInvalid && (
           <p role="alert">
             Quantities must be whole numbers up to {MAX_QUANTITY.toLocaleString('en-PH')}.
           </p>
         )}
-        <button disabled={hasInvalid || lines.length === 0}>
-          {saving ? 'Saving…' : 'Save quote'}
-        </button>
+        <div className="summary">
+          <button disabled={hasInvalid || lines.length === 0}>
+            {saving ? 'Saving…' : 'Save quote'}
+          </button>
+          <strong className="total">
+            Total: {hasInvalid ? '–' : formatMoney(priceQuote(lines).total)}
+          </strong>
+        </div>
       </fieldset>
       <p role="status">{message}</p>
     </form>

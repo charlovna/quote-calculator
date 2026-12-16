@@ -21,6 +21,7 @@ export function App() {
   return (
     <main>
       <h1>Quote calculator</h1>
+      <p>Demo only. Saved quotes are public.</p>
       {failed && <p role="alert">Could not load the page data. Please refresh.</p>}
       {!failed && !quotes && <p>Loading…</p>}
       {quotes && (

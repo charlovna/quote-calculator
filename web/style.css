@@ -15,6 +15,9 @@ fieldset {
   padding: 0;
   border: 0;
   min-width: 0;
+}
+
+.table-scroll {
   overflow-x: auto;
 }
 
@@ -36,8 +39,21 @@ td {
   font-variant-numeric: tabular-nums;
 }
 
-tfoot {
-  font-weight: bold;
+td.number,
+.total {
+  white-space: nowrap;
+}
+
+.summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.total {
+  padding-right: 8px;
+  font-variant-numeric: tabular-nums;
 }
 
 input,
