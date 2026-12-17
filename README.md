@@ -82,7 +82,6 @@ The hosted configuration is defined in `render.yaml`. Secrets belong in the host
 | `docs/ENGINEERING-DECISIONS.md` | Explanation of how the main engineering decisions fit together. |
 | `docs/AI-LOG.md` | Record of AI-generated work and the changes, selections, and corrections made during review. |
 | `CLAUDE.md` | Concise agent-facing instructions, constraints, and working commands. |
-| `KICKOFF.md` | The initial prompt and staged build instructions used to start the project. |
 
 ## Engineering decisions
 
