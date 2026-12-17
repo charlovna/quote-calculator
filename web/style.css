@@ -22,7 +22,9 @@ fieldset {
 }
 
 table {
+  table-layout: fixed;
   width: 100%;
+  min-width: 608px;
   margin: 16px 0;
   border-collapse: collapse;
 }
@@ -32,6 +34,19 @@ td {
   padding: 8px;
   border-bottom: 1px solid #d5d9e2;
   text-align: left;
+}
+
+/* Wide enough for the largest amounts. Product takes the remaining width. */
+th:nth-child(2) {
+  width: 76px;
+}
+
+th:nth-child(3) {
+  width: 116px;
+}
+
+th:nth-child(n + 4) {
+  width: 124px;
 }
 
 .number {
