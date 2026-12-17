@@ -13,6 +13,7 @@ export function QuoteForm({ onSaved }: Props) {
   const [draft, setDraft] = useState(loadDraft);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => storeDraft(draft), [draft]);
 
@@ -37,6 +38,7 @@ export function QuoteForm({ onSaved }: Props) {
     event.preventDefault();
     setSaving(true);
     setMessage('');
+    setFailed(false);
     try {
       const quote = await postQuote({
         id: draft.id,
@@ -47,6 +49,7 @@ export function QuoteForm({ onSaved }: Props) {
       setDraft(newDraft());
       setMessage('Quote saved.');
     } catch (error) {
+      setFailed(true);
       setMessage(`Not saved. ${error instanceof Error ? error.message : ''}`);
     } finally {
       setSaving(false);
@@ -110,11 +113,13 @@ export function QuoteForm({ onSaved }: Props) {
             </tbody>
           </table>
         </div>
-        {hasInvalid && (
-          <p role="alert">
-            Quantities must be whole numbers up to {MAX_QUANTITY.toLocaleString('en-PH')}.
-          </p>
-        )}
+        <div className="quantity-error">
+          {hasInvalid && (
+            <p role="alert">
+              Quantities must be whole numbers up to {MAX_QUANTITY.toLocaleString('en-PH')}.
+            </p>
+          )}
+        </div>
         <div className="summary">
           <button disabled={hasInvalid || lines.length === 0}>
             {saving ? 'Saving…' : 'Save quote'}
@@ -124,7 +129,9 @@ export function QuoteForm({ onSaved }: Props) {
           </strong>
         </div>
       </fieldset>
-      <p role="status">{message}</p>
+      <p role="status" className={failed ? 'error' : undefined}>
+        {message}
+      </p>
     </form>
   );
 }

@@ -6,6 +6,7 @@ import { SavedQuotes } from './SavedQuotes.tsx';
 
 export function App() {
   const [quotes, setQuotes] = useState<SavedQuote[]>();
+  const [newId, setNewId] = useState<string>();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -15,6 +16,7 @@ export function App() {
   }, []);
 
   function addSaved(quote: SavedQuote) {
+    setNewId(quote.id);
     setQuotes((current = []) => [quote, ...current.filter(({ id }) => id !== quote.id)]);
   }
 
@@ -27,7 +29,7 @@ export function App() {
       {quotes && (
         <>
           <QuoteForm onSaved={addSaved} />
-          <SavedQuotes quotes={quotes} />
+          <SavedQuotes quotes={quotes} newId={newId} />
         </>
       )}
     </main>
