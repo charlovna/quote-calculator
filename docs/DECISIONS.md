@@ -1,99 +1,156 @@
-# Decisions
+# Engineering Decisions
 
-Short record of the main choices and why. Brief: "Keep it simple: we care more about clear code and good decisions than about looks." The full text is in [BRIEF.md](BRIEF.md).
+This document lists the main decisions made while building the application and explains why each one was chosen.
 
-## 1. Store quotes in SQL (SQLite)
-- **Decision:** SQLite database file.
-- **Why:** The data is small and has a fixed structure. SQL gives constraints for free. It's one file with no setup, so anyone can clone and run it.
-- **Rejected:** NoSQL document store (adds a dependency, solves nothing here) and hosted Postgres (needs setup and an account just to run locally).
+The project brief says: "Keep it simple: we care more about clear code and good decisions than about looks."
 
-## 2. Quote lines as a JSON column
-- **Decision:** Each quote row holds its lines (product id, name, unit price, qty, discount, line total) as JSON.
-- **Why:** A saved quote is locked and always read whole. No join needed, so the code stays simple.
-- **Rejected:** A separate `quote_lines` table. Worth it only if we need reports across quotes. That's a next step.
+The full requirements are in [BRIEF.md](BRIEF.md).
 
-## 3. The server decides the saved total
-- **Decision:** The browser sends only product ids and quantities. The server recalculates the total with the shared pricing module.
-- **Why:** Pricing is deterministic, so the server can always get the right number. Never trust a total sent by the browser. The browser's total is for display only.
-- **Rejected:** Trusting the browser total (can be tampered with), and computing on both sides then rejecting mismatches (extra failure cases for no gain).
-- **Known limit:** If prices change while a page is open, the saved total can differ from the one that was shown. Prices change only when the app is redeployed, so this should be rare.
+## 1. Database: SQLite
 
-## 4. One Node service
-- **Decision:** One TypeScript Node app serves both the page and the API.
-- **Why:** One origin (no CORS), one command to run, one thing to deploy.
-- **Rejected:** A static page + separate API (CORS, two deploys) and a full-stack framework (more to learn and explain than the task needs).
+- **Decision:** Store quotations in an SQLite database file.
+- **Why:** The application has a small amount of structured data. SQLite is simple to set up, needs no separate database server, and keeps the data in one file.
+- **Not chosen:** NoSQL, because it adds complexity without solving a problem here. Hosted PostgreSQL, because it requires an account and extra setup just to run the application locally.
 
-## 5. Product table with a quantity box per product
-- **Decision:** Show every product in a table, each with its own quantity input. Qty 0 means not in the quote.
-- **Why:** Each product appears once, so duplicate lines can't happen. No "merge same product" logic is needed. There are fewer UI states and fewer bugs, and the salesperson sees the whole catalog and the running total at once. The total sits beside the Save button, outside the table, so it stays visible on a phone when the table scrolls sideways.
-- **Rejected:** A dropdown + "Add" button. It needs merge or "already added" logic and gives more ways to get it wrong.
-- **Limit:** This suits a small catalog. With hundreds of products we'd add search.
+## 2. Quote lines stored as JSON
 
-## 6. Saved quotes are locked
-- **Decision:** Once saved, a quote can't be edited. It's a snapshot with prices copied in.
-- **Why:** Old quotes keep showing what the customer was offered, even if prices change later. No edit endpoint, no versioning.
-- **Rejected:** Editable quotes (needs history or versioning). Next step: "copy into a new quote".
+- **Decision:** Store all the lines of a quotation in one JSON column.
+- **Why:** Saved quotations are not edited, and the application always loads them as a complete record. A separate table is not needed.
+- **Not chosen:** A separate `quote_lines` table. This would be more useful if the application needed reports or searches across individual quote lines.
 
-## 7. Unsaved draft kept in the browser
-- **Decision:** Mirror the current draft to localStorage. Clear it after a successful save. A stored draft that can't be read is discarded.
-- **Why:** A refresh shouldn't wipe the salesperson's work. It's a few lines of code with no server state. Without the discard rule, one damaged draft would crash the page on every load.
-- **Rejected:** Saving drafts on the server (needs draft records and cleanup) and not saving drafts at all (refresh loses work).
+## 3. The server calculates the final price
 
-## 8. Money in integer centavos
-- **Decision:** Store and calculate all amounts as whole centavos (PHP). Format to pesos only for display.
-- **Why:** Floating-point numbers cause rounding errors (0.1 + 0.2 != 0.3). Integers are exact.
-- **Rejected:** Floats (rounding bugs) and a decimal library (an extra dependency we don't need).
+- **Decision:** The browser sends product IDs and quantities. The server calculates the final total using the shared pricing module.
+- **Why:** The server must not trust a total sent by the browser because it can be changed. The browser's calculation is only for showing the running total.
+- **Not chosen:** Trusting the browser's total, or calculating everything twice and comparing the results. Both approaches add unnecessary risk or complexity.
+- **Known limitation:** If prices change while a page is open, the saved total may differ from the total previously displayed. Prices only change when the application is redeployed, so this should be uncommon.
 
-## 9. Discount per line, inclusive at 100
-- **Decision:** If one product's qty is 100 or more, that line gets 10% off. Round half-up to the centavo, per line.
-- **Why:** This matches the brief ("100 units or more of one product... that line"). Rounding per line means each line total on screen adds up exactly to the quote total.
-- **Rejected:** Discounting the whole order, or rounding only at the end (line totals wouldn't add up on screen).
-- **Tests:** qty 99 (no discount), 100 (discount), 101 (discount), a rounding edge case.
+## 4. One Node.js application
 
-## 10. One line per product
-- **Decision:** A quote has at most one line per product. The server rejects duplicate product ids.
-- **Why:** The discount is per product. Two lines of 60 shouldn't dodge (or game) the 100-unit rule. This also matches the table UI (decision 5).
-- **Rejected:** Allowing duplicates and merging on the server (hidden behavior, harder to explain).
+- **Decision:** Use one TypeScript Node.js application for both the webpage and the API.
+- **Why:** Everything runs from one place. There is no need to manage separate services or deal with cross-origin requests (CORS).
+- **Not chosen:** A separate frontend and API, because that means more deployment work and CORS setup. A full-stack framework, because the project does not need that much structure.
 
-## 11. Hosting (chosen 2026-12-15, not deployed yet)
-- **Decision:** Deploy the one Node service to Render free. In production, store data in Turso free (hosted SQLite) via `@libsql/client`. Locally the same code uses a plain `file:quotes.db`.
-- **Why:** Render free wipes its disk on restart and redeploy, so local SQLite there would lose saved quotes. Turso keeps the data and stays SQLite. It's one env var, and the code doesn't change.
-- **Rejected:** GitHub Pages + Render API (two origins, CORS, breaks decision 4, and data still lost) and Cloudflare Workers + D1 (a different runtime, which means more rework).
-- **Fallback:** If time runs short, use Render with local SQLite and state in the README that demo data resets on restart.
-- **Note:** Render free sleeps after 15 min idle, so the first load can take about 1 min.
+## 5. One quantity field per product
+
+- **Decision:** Show all products in a table, each with its own quantity field. A quantity of zero means the product is not included.
+- **Why:** Each product appears only once, so duplicate quote lines cannot happen. The salesperson can also see the product list and running total without adding products one at a time.
+- **Not chosen:** A product dropdown with an Add button. It would need extra checks for products that have already been added.
+- **Limitation:** This works well for a small product list. If the catalogue grows to hundreds of products, search should be added.
+
+## 6. Saved quotations cannot be edited
+
+- **Decision:** Once saved, a quotation cannot be changed. It keeps the product names, prices, and quantities from the time it was created.
+- **Why:** This preserves exactly what was offered to the customer, even if product prices change later.
+- **Not chosen:** Editable quotations, because they would require a history or versioning system.
+- **Possible improvement:** Allow users to copy an old quotation into a new one.
+
+## 7. Unsaved work is saved in the browser
+
+- **Decision:** Keep a copy of the current quotation in the browser's `localStorage`. Clear it after a successful save.
+- **Why:** Refreshing the page should not erase the salesperson's work. This also avoids creating unfinished quotations in the database.
+- **Additional protection:** If a saved draft cannot be read, the application discards it instead of crashing every time the page loads.
+- **Not chosen:** Saving drafts on the server, because that would require additional database records and cleanup. Saving nothing, because a page refresh would erase the work.
+
+## 8. Money is stored in centavos
+
+- **Decision:** Store and calculate money as whole centavos. Convert amounts to pesos only when displaying them.
+- **Why:** Decimal numbers in JavaScript can produce small rounding errors. Whole numbers avoid this problem.
+- **Not chosen:** Floating-point calculations, because they can produce inaccurate totals. A separate decimal library, because it is unnecessary for this application.
+
+## 9. Discount rules
+
+- **Decision:** Give a 10% discount when a product's quantity reaches 100 units or more.
+- **Why:** This follows the brief, which applies the discount to each qualifying product rather than the entire order.
+- **Rounding:** Round the discount to the nearest centavo on each line. This ensures the displayed line totals add up exactly to the quotation total.
+- **Not chosen:** Applying the discount to the entire order or rounding only the final total.
+- **Tests:** Quantities of 99, 100, and 101, plus a rounding edge case.
+
+## 10. Only one line per product
+
+- **Decision:** A quotation can contain a product only once. The server rejects duplicate product IDs.
+- **Why:** The discount is based on the quantity of each individual product. Two separate lines of 60 units should not be treated differently from one line of 120 units.
+- **Not chosen:** Allowing duplicate lines and merging them automatically. That would add hidden behavior and make the discount rules harder to understand.
+
+## 11. Hosting and database deployment
+
+*Decided December 15, 2026. Deployed December 17, 2026 at https://quote-calculator-rixl.onrender.com.*
+
+- **Decision:** Host the application on Render's free plan and use Turso for the production database.
+- **Why:** Render's free plan can erase local files when the application restarts or is redeployed. Turso keeps the database data separately, so saved quotations are not lost.
+- **How it works:** Locally, the application uses `file:quotes.db`. In production, it connects to Turso through `@libsql/client`. The database connection is controlled by an environment variable.
+- **Not chosen:** GitHub Pages with a separate Render API, because it requires two services and CORS setup. Cloudflare Workers with D1, because it would require changing the application's runtime.
+- **Fallback:** If deployment time becomes limited, use Render with local SQLite and clearly state in the README that saved demo data may disappear after a restart.
+- **Known limitation:** Render's free service sleeps after 15 minutes of inactivity. The first page load afterward may take around one minute.
 
 ## 12. Product list
-- **Decision:** Five sample office products in a plain list in `shared/products.ts`. The page and the server both import it. To change a product or a price, edit the list, then rebuild and restart the app.
-- **Why:** The brief doesn't name any products. Five is enough to show the table and the discount. The app can't edit products, so a database table added code for no benefit.
-- **Rejected:** A `products` table filled on startup. This was the first version, but changing a price in the code had no effect on rows already stored. Also a product admin screen (not in the brief).
+
+- **Decision:** Keep five sample office products in `shared/products.ts`. Both the browser and server use this same list.
+- **Why:** The brief does not specify which products to use. Five sample products are enough to demonstrate the quotation table and discount rules.
+- **How to update:** Edit the product list, rebuild the application, and restart it.
+- **Not chosen:** A database product table. The first version used one, but changing a price in the code did not update products already stored in the database. A product management page was also unnecessary because the brief does not require one.
 
 ## 13. Maximum quantity
-- **Decision:** Whole numbers from 1 to 100,000 per line.
-- **Why:** 100,000 units of one product is already more than a realistic quote for a demo, even for a bulk order. It also keeps totals far below the largest integer JavaScript can hold exactly.
-- **Above the limit:** This is a known limit, kept on purpose after a worst-case test of the page. If someone does go over it, the page shows "Quantities must be whole numbers up to 100,000" and turns off Save. The server rejects it too.
-- **Limit:** It doesn't catch small typos, such as 1,000 typed instead of 100.
 
-## 14. What the saved list shows
-- **Decision:** Newest first, with date, customer, number of products and total. Opening a quote shows its lines.
-- **Why:** That is enough to find a quote and see what was offered.
-- **Rejected:** Search and paging. Next step once there are many quotes.
+- **Decision:** Allow whole-number quantities from 1 to 100,000 per product.
+- **Why:** Even 100,000 units is far beyond a realistic demonstration quotation. The limit also keeps calculations within JavaScript's safe integer range.
+- **When exceeded:** The page displays "Quantities must be whole numbers up to 100,000" and disables the Save button. The server also rejects quantities above the limit.
+- **Why this limit was kept:** I requested extreme-value testing before setting the limit. The application was tested with unusually large inputs, and this limit was retained afterward.
+- **Known limitation:** The validation cannot detect ordinary typing mistakes, such as entering 1,000 instead of 100.
 
-## 15. Optional customer name
-- **Decision:** One optional text field, up to 100 characters.
-- **Why:** Without it, saved quotes are hard to tell apart. Optional, because the brief doesn't ask for it.
+## 14. Saved quotation list
 
-## 16. No login, on purpose
-- **Decision:** Anyone who can open the page can save quotes and see all of them. The page says so: "Demo only. Saved quotes are public."
-- **Why:** The brief doesn't ask for accounts. Login is needed before real customer data goes in.
+- **Decision:** Show the newest quotations first, with their date, customer name, number of products, and total.
+- **Why:** These details are enough to identify a quotation and check what was offered. Opening a quotation shows its individual lines.
+- **Not chosen:** Search and pagination, because the current project only requires a basic quotation list.
+- **Possible improvement:** Add both features if the number of saved quotations grows.
 
-## 17. Tech stack
-The brief allows any language or framework. Storage and hosting are in decisions 1 and 11.
-- **TypeScript, run directly by Node:** The page and the server share the same types and pricing code, and the server has no build step. Rejected: plain JavaScript (catches fewer mistakes).
-- **React + Vite, plain CSS:** The total, the errors and the saved list all update as the salesperson types. Rejected: plain HTML and TypeScript (possible at this size, but every page update is written by hand).
-- **Hono:** Small, and tests can call the routes without starting a server. Rejected: Express (better known, but needs more setup to test).
-- **Zod:** One schema checks everything the browser sends. Rejected: hand-written checks (one less dependency, but more code).
-- **Vitest:** Works with Vite and TypeScript with almost no setup. Rejected: Node's built-in test runner (would also work, but is separate from the Vite setup).
+## 15. Customer name
 
-## 18. No VAT
-- **Decision:** The app doesn't calculate VAT or mention it on the page. The README says so.
-- **Why:** The brief doesn't mention tax.
+- **Decision:** Include one optional customer name field with a maximum of 100 characters.
+- **Why:** It makes saved quotations easier to identify.
+- **Why optional:** The brief does not require a customer name.
+
+## 16. No login or user accounts
+
+- **Decision:** Anyone who can access the application can create and view saved quotations.
+- **Why:** User accounts are not required by the brief, and adding login would increase the project's scope.
+- **User notice:** The page displays: "Demo only. Saved quotes are public."
+- **Important limitation:** Login and access control must be added before storing real customer information.
+
+## 17. Technology choices
+
+The brief allows any programming language or framework. The following tools were chosen because they keep the application simple while covering its requirements.
+
+| Technology | Why it was chosen |
+|---|---|
+| **TypeScript + Node.js** | Allows the browser and server to share types and pricing code. The server can run TypeScript directly. |
+| **React + Vite** | Makes it easier to update totals, validation messages, and saved quotations as the user interacts with the page. |
+| **Plain CSS** | Provides styling without adding another UI framework. |
+| **Hono** | A lightweight framework that makes API routes easy to test without starting a server. |
+| **Zod** | Checks incoming data using one shared validation schema. |
+| **Vitest** | Provides a simple way to test the application and works well with Vite and TypeScript. |
+
+**Other options considered:**
+
+- Plain JavaScript instead of TypeScript, but it catches fewer mistakes during development.
+- Plain HTML and TypeScript instead of React, but updating the page would require more manual code.
+- Express instead of Hono, but it requires more setup for the testing approach used here.
+- Handwritten validation instead of Zod, but it would require more code.
+- Node.js's built-in test runner instead of Vitest, but Vitest fits the existing Vite setup.
+
+## 18. No VAT calculation
+
+- **Decision:** The application does not calculate or display VAT.
+- **Why:** Out of scope.
+- **Documentation:** This exclusion is also stated in the README.
+
+---
+
+## Summary
+
+The decisions above follow one main goal: keep the application simple, predictable, and easy to maintain.
+
+Features were included only when they supported the project requirements. More complex options were left out when they offered little benefit at the current scale.
+
+Known limitations and possible improvements are documented so that future changes can be made without losing the reasoning behind the original design.

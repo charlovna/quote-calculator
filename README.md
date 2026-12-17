@@ -2,6 +2,8 @@
 
 A small web page where a salesperson enters quantities for products, sees a running total, saves the quote and sees saved quotes in a list. A line with 100 or more units of one product gets 10% off.
 
+**Live demo:** https://quote-calculator-rixl.onrender.com
+
 ## Run it
 
 You need Node 22.18 or newer. There is no database to set up.
@@ -18,6 +20,8 @@ Open http://localhost:3000. Quotes are saved in `quotes.db`, which is created on
 - `npm test` runs the tests.
 
 Optional environment variables: `PORT`, `DATABASE_URL` and `DATABASE_AUTH_TOKEN` (the last two are for a hosted Turso database).
+
+The [hosted version](https://quote-calculator-rixl.onrender.com) runs on a free plan, so the first load can take about a minute if nobody has used it for a while. Saved quotes are public, so please don't enter real customer details.
 
 ## How it works
 
@@ -49,4 +53,4 @@ The original brief is in [docs/BRIEF.md](docs/BRIEF.md).
 
 ## Where AI helped
 
-I used Claude Code, with the rules in [CLAUDE.md](CLAUDE.md) and the decisions in [docs/DECISIONS.md](docs/DECISIONS.md) as its instructions. It wrote the application code, the tests and the first draft of this README. It also proposed decisions 12 to 16, and the options for the tech stack, VAT, hosting and some smaller fixes. I chose between them. One result was moving the products from a database table to a plain list in the code. I also asked for a test of the page with worst-case data, which led to three fixes: the total stays visible on phones, quantities like `1,000` are accepted, and the minus sign no longer wraps. The pricing test cases were outlined first, then filled in by Claude Code. [docs/AI-LOG.md](docs/AI-LOG.md) has the details, and [KICKOFF.md](KICKOFF.md) is the prompt that started the build.
+I used Claude Code, with the rules in [CLAUDE.md](CLAUDE.md) and the decisions in [docs/DECISIONS.md](docs/DECISIONS.md) as its instructions. It wrote the application code, the tests and the first draft of this README. It also proposed decisions 12 to 16, and the options for the tech stack, VAT, hosting and some smaller fixes. I chose between them. One result was moving the products from a database table to a plain list in the code. I also asked for a test of the page with worst-case data, which led to three fixes: the total stays visible on phones, quantities like `1,000` are accepted, and the minus sign no longer wraps. The pricing test cases were outlined first, then filled in by Claude Code. Later I did a UI visual pass. The table columns moved while I typed, so I applied a column fix and handed it to the agent. I then gave it a checklist to polish the page and add small animations of my choice, as a nod to my UI/UX focus. I tried the rolling line totals and the saved quote cards in separate sessions, and kept both. [docs/AI-LOG.md](docs/AI-LOG.md) has the details, and [KICKOFF.md](KICKOFF.md) is the prompt that started the build.

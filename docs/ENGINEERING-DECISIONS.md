@@ -1,35 +1,104 @@
-# Engineering decisions
+# Engineering Decisions
 
-This page covers the few decisions that shaped the app, how they connect, and what changed along the way. The full list, with rejected options, is in [DECISIONS.md](DECISIONS.md).
+This document summarizes the key engineering decisions that shaped the application, explains how they relate to one another, and records the reasoning behind changes made during development.
 
-Claude Code wrote the code. It also proposed options for many of the decisions, usually with a recommendation, and I chose between them. Where an idea or request was mine, I say so. [AI-LOG.md](AI-LOG.md) has the details.
+The complete decision history, including alternatives considered and rejected, is documented in [DECISIONS.md](DECISIONS.md).
 
-## How the main decisions connect
+Claude Code implemented the application and proposed several technical options, often with a recommended approach. I reviewed those options and made the final decisions. Where a requirement or design direction originated from me, that distinction is stated explicitly. The development history and AI contributions are documented in [AI-LOG.md](AI-LOG.md).
 
-**One line per product.** The brief gives 10% off for 100 units or more of one product. If a quote could hold two lines of 60 for the same product, the rule would be unclear. The page shows every product once, each with its own quantity box, so a duplicate line can't happen there. The server also rejects duplicate products. So no code is needed to merge lines.
+## 1. How the Main Decisions Fit Together
 
-**One set of pricing code.** The browser sends product ids and quantities, never a total. The server works out the total again before saving. The page still needs a running total, so both use the same pricing module. Money is in whole centavos, and the discount is rounded on each line, so the line totals always add up to the quote total.
+The application's core design follows three principles: prevent invalid quote structures, maintain consistent pricing calculations, and preserve the integrity of saved records.
 
-**Saved quotes are locked.** A saved quote keeps the product names and prices it was saved with, so a later price change doesn't alter it. It is never edited and always read whole. That is why its lines are stored as JSON in one database row instead of in a second table. Reports across quotes would be a reason to change this.
+### One line per product
 
-## What changed along the way
+The project brief specifies a 10% discount for orders containing 100 or more units of a single product.
 
-**Products moved from the database to the code.** The first version filled a products table when the app started. Changing a price in the code then had no effect on rows already stored. The app can't edit products, so the table added no benefit. From the options, I picked a list in the code, and asked for plain wording. It is now [shared/products.ts](../shared/products.ts).
+Allowing the same product to appear on multiple quote lines would make discount eligibility ambiguous. For example, two separate lines containing 60 units each could represent either one qualifying 120-unit order or two non-qualifying orders.
 
-**A worst-case test came before the quantity limit.** I asked for the page to be tested with extreme data before I decided on the maximum quantity. I then kept the limit at 100,000 per line. That is already more than a realistic quote for a demo, and I don't expect even a bulk order to reach it. It is a known limit, but it is handled: if someone does go over it, the page explains the limit and turns off Save, and the server rejects the quote too. The test also found problems on the page, and I chose three to fix:
+To eliminate this ambiguity, each product appears only once in the quotation interface, with its own quantity field. The server also rejects duplicate product entries.
 
-- The total was hidden on phones. It now sits beside the Save button.
-- `1,000` was rejected as a quantity. It is now accepted.
-- The minus sign on a discount could wrap. It no longer does.
+This makes duplicate-line merging unnecessary and keeps discount calculations predictable.
 
-**VAT stayed open until the brief was checked.** The brief doesn't mention tax, so the app doesn't calculate VAT, and the README says so.
+### A single source of truth for pricing
 
-## Limits accepted on purpose
+The browser submits product IDs and quantities rather than a calculated monetary total. The server independently recalculates the quote before saving it, preventing client-submitted totals from being trusted.
 
-- **No login.** The brief doesn't ask for accounts. Anyone who can open the page can read every saved quote, so the page says: "Demo only. Saved quotes are public." I asked for that shorter wording. Login comes before any real customer data.
-- **Price changes while a page is open.** The saved total can differ from the one shown. Prices change only when the app is redeployed, so this should be rare.
-- **Small typos.** The quantity limit blocks absurd values, but not 1,000 typed instead of 100.
-- **Right-to-left customer names.** They jumble the line in the saved list. The worst-case test found this, and I left it unfixed.
-- **No search or paging.** The brief asks only for a list. Both are next steps.
+Because the interface also needs to display a running total, both the browser and server use the same shared pricing module.
 
-Nothing is deployed yet. Hosting is planned on Render, with the data in Turso, because Render's free plan wipes its disk on a restart.
+All monetary calculations use whole centavos rather than floating-point currency values. Discounts are rounded at the individual line level, ensuring that displayed line totals reconcile exactly with the final quotation total.
+
+### Saved quotations are immutable snapshots
+
+Once a quotation is saved, its product names and prices remain as they were at the time of saving. Subsequent changes to the product catalogue do not affect existing quotations.
+
+Saved quotations are treated as complete, immutable records and are retrieved as whole documents rather than modified individually.
+
+For this reason, quotation lines are stored as JSON within a single database row instead of being normalized into a separate relational table.
+
+This is a deliberate simplicity trade-off. If the application later requires extensive reporting, filtering, or aggregation across individual quotation lines, moving to a normalized schema would become more appropriate.
+
+## 2. Decisions That Changed During Development
+
+### Product data moved from the database into the codebase
+
+The initial implementation populated a products table when the application started. However, changing product prices in the source code did not update records that had already been inserted into the database.
+
+Since the application does not provide product-management functionality, maintaining a separate product table introduced unnecessary complexity without providing a meaningful operational benefit.
+
+After considering the available approaches, I selected a static product catalogue maintained directly in the codebase. I also requested simpler, more accessible wording for the implementation.
+
+The resulting catalogue is maintained in [shared/products.ts](../shared/products.ts).
+
+### Stress testing informed the quantity limit
+
+I requested that the application be tested with extreme input values before establishing a maximum permitted quantity.
+
+Following those tests, I retained a maximum of 100,000 units per quotation line. This is substantially higher than a realistic quantity for the demonstration application, including expected bulk orders.
+
+Although this is an intentional application limit, it is enforced consistently: the interface displays an explanatory message and disables the Save action when the limit is exceeded, while the server independently rejects invalid submissions.
+
+The stress tests also exposed three interface issues that I chose to address:
+
+- **Mobile total visibility:** The quotation total was hidden on smaller screens. It was repositioned beside the Save button.
+- **Quantity formatting:** Values containing thousands separators, such as `1,000`, were incorrectly rejected. The input now accepts them.
+- **Discount formatting:** The minus sign in negative discount values could wrap onto a separate line. The formatting was corrected to keep the value together.
+
+### VAT was excluded after reviewing the brief
+
+The project brief does not specify VAT or any other tax calculation.
+
+Rather than introduce an unsupported tax assumption, I decided not to include VAT in the quotation calculations. This exclusion is also documented in the README.
+
+## 3. Known Limitations and Accepted Trade-offs
+
+The following limitations are understood and intentionally accepted for the current demonstration scope.
+
+| Area | Current limitation | Reason / future consideration |
+|---|---|---|
+| Authentication | No login or user accounts. | Accounts were not required by the brief. Anyone who can access the application can read saved quotations. The interface explicitly states: "Demo only. Saved quotes are public." I selected this shorter warning. Authentication is required before using real customer data. |
+| Price consistency | An open page may display prices that differ from those used when a quotation is saved. | Prices change through application redeployment rather than live catalogue editing. The discrepancy should therefore be uncommon. |
+| Input accuracy | The quantity limit prevents excessively large values but cannot detect plausible typing mistakes, such as entering 1,000 instead of 100. | More advanced input validation would be a possible future improvement. |
+| Right-to-left text | Customer names written in right-to-left scripts can disrupt the layout of the saved quotation list. | This issue was identified during stress testing but was not addressed within the current scope. |
+| Search and pagination | Saved quotations cannot currently be searched or paginated. | The brief only requires a basic quotation list. Both features remain potential future enhancements. |
+
+## 4. Deployment Status and Infrastructure Decisions
+
+The application is live at https://quote-calculator-rixl.onrender.com.
+
+The deployment uses:
+
+- **Render** for application hosting.
+- **Turso** for persistent database storage.
+
+This combination was selected because Render's free hosting tier does not provide persistent local disk storage across restarts. Keeping application data in an external database avoids relying on a filesystem that may be reset.
+
+This was checked on December 17, 2026: quotations saved on the live site were still there after the application was redeployed.
+
+## 5. Final Assessment
+
+The current implementation prioritizes predictable pricing, consistent validation, immutable quotation records, and a deliberately limited feature set aligned with the project brief.
+
+The accepted trade-offs are documented rather than presented as completed functionality. In particular, authentication, improved text-direction handling, search, and pagination remain outside the current implementation.
+
+These decisions provide a manageable foundation for the demonstration application while identifying the changes that would be necessary before it could support real customer transactions.
