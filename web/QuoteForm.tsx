@@ -5,6 +5,7 @@ import { MAX_CUSTOMER_NAME_LENGTH, MAX_QUANTITY, type SavedQuote } from '../shar
 import { postQuote } from './api.ts';
 import { loadDraft, newDraft, parseQuantity, storeDraft, type Draft } from './draft.ts';
 import { formatMoney } from './format.ts';
+import { RollingNumber } from './RollingNumber.tsx';
 
 type Props = { onSaved: (quote: SavedQuote) => void };
 
@@ -100,7 +101,9 @@ export function QuoteForm({ onSaved }: Props) {
                     <td className="number">
                       {price.discount > 0 ? `−${formatMoney(price.discount)}` : '–'}
                     </td>
-                    <td className="number">{formatMoney(price.total)}</td>
+                    <td className="number">
+                      <RollingNumber text={formatMoney(price.total)} />
+                    </td>
                   </tr>
                 );
               })}

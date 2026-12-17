@@ -1,3 +1,7 @@
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 body {
   margin: 0;
   font: 16px/1.5 system-ui, sans-serif;
@@ -59,6 +63,32 @@ td.number,
   white-space: nowrap;
 }
 
+.rolling-number {
+  position: relative;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.digit {
+  display: inline-block;
+  height: 1lh;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.digit::before {
+  content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9';
+  display: block;
+  white-space: pre;
+  transform: translateY(calc(var(--digit) * -10%));
+}
+
 .summary {
   display: flex;
   justify-content: space-between;
@@ -97,4 +127,16 @@ details {
 
 summary {
   cursor: pointer;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .digit::before {
+    transition: transform 700ms var(--ease-out);
+  }
+
+  @starting-style {
+    .rolls-in::before {
+      transform: translateY(0);
+    }
+  }
 }
